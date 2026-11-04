@@ -37,214 +37,138 @@
       }
     }
     </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="style.css">
-    
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background-color: #f4f6f9; color: #333; min-height: 100vh; display: flex; flex-direction: column; }
-        header { background-color: #222f3e; color: white; padding: 15px 5%; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
-        .logo { font-size: 24px; font-weight: bold; color: #fff; text-decoration: none; }
-        .logo span { color: #ff6b6b; }
-        .header-actions { display:flex; align-items:center; gap:12px; }
-        .cart-btn { background: transparent; border: none; color: white; cursor: pointer; font-size:18px; position: relative; }
-        .cart-count { position: absolute; top: -6px; right: -8px; background: #ff6b6b; color: white; font-size: 12px; padding: 2px 6px; border-radius: 12px; }
-        .container { max-width: 1100px; margin: 30px auto; padding: 0 15px; flex: 1; }
-        .category-bar { display: flex; gap: 10px; margin-bottom: 25px; overflow-x: auto; padding-bottom: 5px; }
-        .cat-btn { background: white; border: 1px solid #ddd; padding: 8px 18px; border-radius: 20px; cursor: pointer; font-size: 14px; font-weight: 600; color: #444; white-space: nowrap; transition: .2s; }
-        .cat-btn.active, .cat-btn:hover { background: #222f3e; color: white; border-color: #222f3e; }
-        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
-        .product-card { background: white; border-radius: 12px; padding: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); text-align: center; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; }
-        .product-card:hover { transform: translateY(-5px); box-shadow: 0 8px 20px rgba(0,0,0,0.12); }
-        .product-img { width: 100%; height: 200px; object-fit: cover; border-radius: 8px; }
-        .product-title { font-size: 16px; margin: 12px 0 6px; color: #222f3e; font-weight: 600; }
-        .product-price { font-size: 18px; color: #ff6b6b; font-weight: bold; }
-        .add-cart-small { margin-top:8px; padding:8px 10px; border-radius:6px; background:#27ae60; color:white; border:none; cursor:pointer; font-weight:600; }
-        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); justify-content: center; align-items: center; z-index: 9999; padding: 15px; }
-        .modal-content { background: white; padding: 20px; border-radius: 12px; width: 100%; max-width: 450px; position: relative; max-height: 90vh; overflow-y: auto; }
-        .close-btn { position: absolute; top: 12px; right: 15px; font-size: 26px; cursor: pointer; color: #777; font-weight: bold; }
-        .view-img { width: 100%; height: 240px; object-fit: cover; border-radius: 8px; margin-bottom: 15px; }
-        .view-title { font-size: 20px; color: #222f3e; margin-bottom: 8px; }
-        .view-price { font-size: 22px; color: #ff6b6b; font-weight: bold; margin-bottom: 12px; }
-        .view-desc { font-size: 14px; color: #555; line-height: 1.5; background: #f8f9fa; padding: 10px; border-radius: 6px; margin-bottom: 15px; white-space: pre-line; }
-        .option-group { margin-bottom: 15px; }
-        .option-group label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 5px; }
-        .option-group select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
-        .qty-box { display: flex; align-items: center; gap: 15px; margin-bottom: 20px; }
-        .qty-btn { width: 35px; height: 35px; background: #222f3e; color: white; border: none; border-radius: 5px; font-size: 18px; cursor: pointer; font-weight: bold; }
-        .qty-val { font-size: 18px; font-weight: bold; width: 30px; text-align: center; }
-        .form-group { margin-bottom: 12px; }
-        .form-group label { display: block; margin-bottom: 4px; font-weight: 600; font-size: 14px; }
-        .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
-        .action-btn { background: #ff6b6b; color: white; border: none; padding: 12px; width: 100%; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 16px; transition: 0.2s; }
-        .action-btn:hover { background: #ee5253; }
-        .submit-btn { background: #27ae60; color: white; border: none; padding: 12px; width: 100%; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 16px; }
-        footer { text-align: center; padding: 20px; background: #222f3e; color: white; margin-top: auto; font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-        .admin-footer-btn { background: transparent; border: 1px solid #576574; color: #c8d6e5; padding: 8px 16px; border-radius: 20px; cursor: pointer; font-size: 13px; transition: 0.3s; }
-        .admin-footer-btn:hover { background: #ff6b6b; color: white; border-color: #ff6b6b; }
-        .admin-modal-wide { max-width: 600px !important; }
-        .admin-tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px; }
-        .admin-tab-btn { flex: 1; padding: 10px; border: none; background: #f1f2f6; border-radius: 6px; font-weight: bold; cursor: pointer; color: #576574; transition: 0.2s; }
-        .admin-tab-btn.active { background: #222f3e; color: white; }
-        .tab-content { display: none; }
-        .tab-content.active { display: block; }
-        .orders-list { display: flex; flex-direction: column; gap: 12px; max-height: 60vh; overflow-y: auto; padding-right: 5px; }
-        .order-card { background: #f8f9fa; border-left: 4px solid #27ae60; padding: 12px; border-radius: 6px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
-        .order-header { display: flex; justify-content: space-between; align-items: center; font-size: 15px; margin-bottom: 8px; border-bottom: 1px solid #ddd; padding-bottom: 5px; }
-        .order-price { color: #d63031; font-weight: bold; }
-        .order-body p { font-size: 13px; margin-bottom: 4px; color: #333; }
-        .cart-drawer { position: fixed; right: -420px; top: 0; height: 100%; width: 380px; background: #fff; box-shadow: -8px 0 30px rgba(0,0,0,0.2); z-index: 10000; transition: right 0.25s ease; }
-        .cart-drawer.open { right: 0; }
-        .cart-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
-        .cart-items { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding-right:6px; }
-        .cart-item { display:flex; gap:10px; align-items:center; border-radius:8px; padding:8px; border:1px solid #eee; }
-        .cart-item img { width:64px; height:64px; object-fit:cover; border-radius:6px; }
-        .cart-item-info { flex:1; }
-        .cart-item-title { font-weight:600; font-size:14px; }
-        .cart-item-controls { display:flex; gap:6px; align-items:center; }
-        .cart-total { font-weight:800; font-size:18px; margin-top:12px; }
-        .status-box { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #eef6ff; color: #1d4f91; font-size: 13px; border: 1px solid #cfe0ff; display: none; }
-        .status-box.error { background: #fff1f1; border-color: #f5c2c7; color: #842029; }
-        .status-box.success { background: #ecfdf5; border-color: #b7ebc5; color: #166534; }
-    </style>
 </head>
-    <body>
-    <header>
-        <a href="#" class="logo"><i class="fa-solid fa-bag-shopping"></i> Shop<span>Easy</span></a>
-        <div class="header-actions">
-            <button class="cart-btn" id="headerCartBtn" onclick="openCartDrawer()" aria-label="Open cart">
-                <i class="fa-solid fa-cart-shopping"></i>
-                <span class="cart-count" id="cartCount">0</span>
-            </button>
-        </div>
+<body>
+
+    <header class="site-header">
+        <a href="index.html" class="logo"><i class="fa-solid fa-bag-shopping"></i> Shop<span>Easy</span></a>
+        <button class="cart-btn" id="cartBtn" type="button" aria-label="কার্ট খুলুন">
+            <i class="fa-solid fa-cart-shopping"></i>
+            <span class="cart-count" id="cartCount">0</span>
+        </button>
     </header>
 
-    
+    <section class="hero">
+        <h1>আমাদের চমৎকার কালেকশন ডিটেইলস ও অর্ডার করতে প্রডাক্টের ওপর টাচ করুন</h1>
+    </section>
 
-<div class="hero">
-    <h1>আমাদের চমৎকার কালেকশন ডিটেইলস ও অর্ডার করতে প্রডাক্টের ওপর টাচ করুন</h1>
-
-</div>
-        
-
-    <div class="container">
+    <main class="container">
         <div class="category-bar" id="categoryBar">
-            <button class="cat-btn active" onclick="filterProducts('all', this)">সকল প্রডাক্ট</button>
-            <button class="cat-btn" onclick="filterProducts('electronics', this)">ইলেকট্রনিক্স</button>
-            <button class="cat-btn" onclick="filterProducts('fashion', this)">ফ্যাশন</button>
+            <button class="cat-btn active" type="button" data-cat="all">সকল প্রডাক্ট</button>
+            <button class="cat-btn" type="button" data-cat="electronics">ইলেকট্রনিক্স</button>
+            <button class="cat-btn" type="button" data-cat="fashion">ফ্যাশন</button>
         </div>
-        <div id="statusBox" class="status-box"></div>
+        <div id="statusBox" class="status-box" hidden></div>
         <div class="products-grid" id="productsGrid"></div>
-    </div>
+    </main>
 
-    <!-- Product View Modal -->
-    <div class="modal" id="productViewModal">
-        <div class="modal-content">
-            <span class="close-btn" onclick="closeModal('productViewModal')">&times;</span>
-            <img id="viewImage" src="" class="view-img">
-            <h2 id="viewTitle" class="view-title"></h2>
-            <div id="viewPrice" class="view-price"></div>
-            <div class="view-desc" id="viewDesc"></div>
-            <div class="option-group">
-                <label>কালার / ভ্যারাইটি সিলেক্ট করুন:</label>
-                <select id="viewVariety"></select>
+    <!-- Shared overlay -->
+    <div class="overlay" id="overlay"></div>
+
+    <!-- Product bottom sheet -->
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+        <button class="sheet-close" id="sheetClose" type="button" aria-label="বন্ধ করুন">&times;</button>
+        <img class="sheet-img" id="sheetImg" src="" alt="">
+        <div class="sheet-body">
+            <h2 id="sheetTitle"></h2>
+            <div class="sheet-price" id="sheetPrice"></div>
+            <p class="sheet-desc" id="sheetDesc"></p>
+
+            <div class="opt" id="sizeGroup">
+                <div class="opt-label">সাইজ</div>
+                <div class="chips" id="sizeChips"></div>
             </div>
-            <div class="qty-box">
-                <button class="qty-btn" onclick="changeQty(-1)">-</button>
-                <div class="qty-val" id="qtyValue">1</div>
-                <button class="qty-btn" onclick="changeQty(1)">+</button>
+            <div class="opt" id="colorGroup">
+                <div class="opt-label">কালার</div>
+                <div class="chips" id="colorChips"></div>
             </div>
-            <div class="form-group">
-                <label>নাম</label>
-                <input id="customerName" type="text" placeholder="আপনার নাম">
+
+            <div class="opt qty-row">
+                <div class="qty">
+                    <button type="button" id="qtyMinus" aria-label="কমান">&minus;</button>
+                    <span id="qtyValue">1</span>
+                    <button type="button" id="qtyPlus" aria-label="বাড়ান">+</button>
+                </div>
+                <div class="sheet-total" id="sheetTotal"></div>
             </div>
-            <div class="form-group">
-                <label>ফোন</label>
-                <input id="customerPhone" type="text" placeholder="ফোন নাম্বার">
-            </div>
-            <div class="form-group">
-                <label>ঠিকানা</label>
-                <textarea id="customerAddress" rows="3" placeholder="সম্পূর্ণ ঠিকানা"></textarea>
-            </div>
-            <button class="action-btn" onclick="submitOrder()">অর্ডার করুন</button>
         </div>
-    </div>
-
-
-    <!-- Cart Drawer -->
-    <div class="cart-drawer" id="cartDrawer">
-        <div style="padding: 20px; display:flex; flex-direction:column; height:100%;">
-            <div class="cart-header">
-                <h3>আপনার কার্ট</h3>
-                <button class="close-btn" onclick="closeCartDrawer()" style="position: static; font-size: 24px;">&times;</button>
-            </div>
-            <div class="cart-items" id="cartItems"></div>
-            <div class="cart-total" id="cartTotal">মোট: ৳0</div>
-            <button class="submit-btn" onclick="checkoutCart()" style="margin-top: 12px;">চেকআউট</button>
+        <div class="sheet-actions">
+            <button class="btn btn-outline" id="addBtn" type="button">কার্টে যোগ করুন</button>
+            <button class="btn btn-primary" id="buyBtn" type="button">এখনই অর্ডার করুন</button>
         </div>
     </div>
 
-    
-        <!-- Footer Section -->
-<footer class="site-footer">
-    <!-- Trust Badges / Services -->
-    <div class="footer-features">
-        <div class="feature-item">
-            <span class="feature-icon">🚚</span>
-            <h4>সারা বাংলাদেশে হোম ডেলিভারি</h4>
+    <!-- Cart drawer -->
+    <aside class="cart-drawer" id="cartDrawer" aria-label="আপনার কার্ট">
+        <div class="cart-head">
+            <h3>আপনার কার্ট</h3>
+            <button class="icon-btn" id="cartClose" type="button" aria-label="বন্ধ করুন">&times;</button>
         </div>
-        <div class="feature-item">
-            <span class="feature-icon">💵</span>
-            <h4>ক্যাশ অন ডেলিভারি সুবিধা</h4>
-            <p class="sub-text">(ডেলিভারি চার্জ অগ্রিম প্রযোজ্য)</p>
+        <div class="cart-items" id="cartItems"></div>
+        <div class="cart-foot">
+            <div class="cart-total"><span>প্রডাক্টের দাম</span><span id="cartTotal">৳০</span></div>
+            <p class="cart-note">ডেলিভারি চার্জ ৳১৫০ চেকআউট পেজে যোগ হবে।</p>
+            <button class="btn btn-primary btn-block" id="checkoutBtn" type="button">অর্ডার করতে এগিয়ে যান</button>
         </div>
-        <div class="feature-item">
-            <span class="feature-icon">🔄</span>
-            <h4>সহজ রিটার্ন পলিসি</h4>
-        </div>
-    </div>
+    </aside>
 
-    <hr class="footer-divider">
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-    <!-- Footer Main Content -->
-    <div class="footer-container">
-        <!-- Brand Info -->
-        <div class="footer-col">
-            <h3 class="footer-logo">ShopEasy</h3>
-            <p>আপনার বিশ্বস্ত অনলাইন শপিং পার্টনার। আমরা দিচ্ছি সেরা দামে প্রিমিয়াম কোয়ালিটির প্রোডাক্ট।</p>
-        </div>
-
-        <!-- Contact Info (Only WhatsApp) -->
-        <div class="footer-col">
-            <h4>যোগাযোগ করুন</h4>
-            <p>💬 WhatsApp (মেসেজ দিন):</p>
-            <a href="https://wa.me/8801607576586" target="_blank" class="whatsapp-btn">
-                <span class="wa-icon">💬</span> 01607576586
-            </a>
-            <p class="wa-note">*শুধুমাত্র হোয়াটসঅ্যাপ মেসেজ গ্রহণযোগ্য</p>
+    <!-- Footer -->
+    <footer class="site-footer">
+        <div class="footer-features">
+            <div class="feature-item">
+                <span class="feature-icon">🚚</span>
+                <h4>সারা বাংলাদেশে হোম ডেলিভারি</h4>
+            </div>
+            <div class="feature-item">
+                <span class="feature-icon">💵</span>
+                <h4>ক্যাশ অন ডেলিভারি সুবিধা</h4>
+                <p class="sub-text">(ডেলিভারি চার্জ অগ্রিম প্রযোজ্য)</p>
+            </div>
+            <div class="feature-item">
+                <span class="feature-icon">🔄</span>
+                <h4>সহজ রিটার্ন পলিসি</h4>
+            </div>
         </div>
 
-        <!-- Social Media Links -->
-        <div class="footer-col">
-            <h4>আমাদের সোশ্যাল মিডিয়া</h4>
-            <div class="social-links">
-                <a href="https://www.facebook.com/share/1J9YjBp24W/" target="_blank" class="facebook-btn">
-                    <span class="social-icon">f</span> Facebook Page
+        <hr class="footer-divider">
+
+        <div class="footer-container">
+            <div class="footer-col">
+                <h3 class="footer-logo">ShopEasy</h3>
+                <p>আপনার বিশ্বস্ত অনলাইন শপিং পার্টনার। আমরা দিচ্ছি সেরা দামে প্রিমিয়াম কোয়ালিটির প্রোডাক্ট।</p>
+            </div>
+
+            <div class="footer-col">
+                <h4>যোগাযোগ করুন</h4>
+                <p>💬 WhatsApp (মেসেজ দিন):</p>
+                <a href="https://wa.me/8801607576586" target="_blank" rel="noopener" class="whatsapp-btn">
+                    <span class="wa-icon">💬</span> 01607576586
                 </a>
+                <p class="wa-note">*শুধুমাত্র হোয়াটসঅ্যাপ মেসেজ গ্রহণযোগ্য</p>
+            </div>
+
+            <div class="footer-col">
+                <h4>আমাদের সোশ্যাল মিডিয়া</h4>
+                <div class="social-links">
+                    <a href="https://www.facebook.com/share/1J9YjBp24W/" target="_blank" rel="noopener" class="facebook-btn">
+                        <span class="social-icon">f</span> Facebook Page
+                    </a>
+                </div>
             </div>
         </div>
-    </div>
 
-    <!-- Copyright Bar -->
-    <div class="footer-bottom">
-        <p>&copy; 2026 ShopEasy. All rights reserved.</p>
-    </div>
-</footer>
-        
-        
-<script src="script.js"></script>
-        
+        <div class="footer-bottom">
+            <p>&copy; 2026 ShopEasy. All rights reserved.</p>
+        </div>
+    </footer>
 
+    <script src="script.js"></script>
 </body>
-        </html>
-    
+</html>
