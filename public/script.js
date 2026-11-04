@@ -1,338 +1,361 @@
-const API_BASE = window.location.origin;
+/* ==========================================================
+   ShopEasy - script.js  (index.html: products, sheet, cart)
+   ========================================================== */
+(function () {
+    'use strict';
 
-        const state = {
-            products: [],
-            filtered: [],
-            currentCategory: 'all',
-            selectedProduct: null,
-            quantity: 1,
-            cart: JSON.parse(localStorage.getItem('shopeasy-cart') || '[]')
-        };
+    const API_BASE = window.location.origin;
+    const CART_KEY = 'shopeasy-cart';
+    const BUY_KEY = 'shopeasy-buynow';
+    const FALLBACK_IMG = 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=900&q=80';
 
-        function showStatus(message, type = 'info') {
-            const box = document.getElementById('statusBox');
-            box.textContent = message;
-            box.className = 'status-box ' + (type === 'error' ? 'error' : type === 'success' ? 'success' : '');
-            box.style.display = 'block';
-        }
-
-        function openCartDrawer() {
-            renderCart();
-            document.getElementById('cartDrawer').classList.add('open');
-        }
-
-        function closeCartDrawer() {
-            document.getElementById('cartDrawer').classList.remove('open');
-        }
-
-        async function fetchProducts() {
-            try {
-                const res = await fetch(`${API_BASE}/api/products`);
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const data = await res.json();
-                state.products = Array.isArray(data) ? data : [];
-                filterProducts(state.currentCategory);
-                updateCartCount();
-            } catch (error) {
-                console.error('Product fetch failed:', error);
-                showStatus('Products could not be loaded. Check backend status.', 'error');
-            }
-              }
-
-        function filterProducts(category, button) {
-            state.currentCategory = category;
-            const buttons = document.querySelectorAll('.cat-btn');
-            buttons.forEach(btn => btn.classList.remove('active'));
-            if (button) button.classList.add('active');
-
-            state.filtered = category === 'all'
-                ? state.products
-                : state.products.filter(item => String(item.category || '').toLowerCase() === category.toLowerCase());
-
-            renderProducts();
-        }
-
-        function renderProducts() {
-            const grid = document.getElementById('productsGrid');
-            if (!state.filtered.length) {
-                grid.innerHTML = '<div style="padding:20px; background:#fff; border-radius:12px; color:#666;">No products available.</div>';
-                return;
-            }
-
-            grid.innerHTML = state.filtered.map(product => {
-                const pId = product.id || product._id;
-                return `
-                <div class="product-card" onclick="openProductModal('${pId}')">
-                    <img class="product-img" src="${product.image || 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=900&q=80'}" alt="${product.title}">
-                    <div class="product-title">${product.title}</div>
-                    <div class="product-price">৳ ${product.price}</div>
-                    <button class="add-cart-small" onclick="event.stopPropagation(); addToCart('${pId}')">কার্টে যোগ</button>
-                </div>
-            `}).join('');
-        }
-
-    
-        function openProductModal(productId) {
-    const product = state.products.find(item => String(item.id || item._id) === String(productId));
-    if (!product) return;
-    state.selectedProduct = product;
-    state.quantity = 1;
-    
-    document.getElementById('viewTitle').textContent = product.title;
-    document.getElementById('viewPrice').textContent = '৳ ' + product.price;
-    document.getElementById('viewDesc').textContent = product.desc || 'কোনো বিবরণ নেই।';
-    document.getElementById('viewImage').src = product.image || '';
-
-    // ১. সাইজ (Sizes) অ্যারে হ্যান্ডেল করার কোড
-    const sizeSelect = document.getElementById('viewVariety'); 
-    if (product.sizes && product.sizes.length > 0) {
-        // যদি ডাটাবেজে sizes অ্যারে থাকে, তবে অপশন বানিয়ে দেব
-        sizeSelect.innerHTML = product.sizes.map(s => `<option value="${s}">সাইজ: ${s}</option>`).join('');
-    } else {
-        sizeSelect.innerHTML = `<option value="N/A">Standard</option>`;
-    }
-
-    // ২. কালার (Color) অ্যারে হ্যান্ডেল করার কোড
-    let colorContainer = document.getElementById('viewColorContainer');
-    if (!colorContainer) {
-        // যদি কালার ড্রপডাউন আগে থেকে না থাকে, তবে ডাইনামিক বানিয়ে দেব
-        const varietyGroup = sizeSelect.closest('.option-group');
-        const colorHtml = `
-            <div class="option-group" id="viewColorContainer" style="margin-top:10px;">
-                <label>কালার সিলেক্ট করুন:</label>
-                <select id="viewColor"></select>
-            </div>
-        `;
-        varietyGroup.insertAdjacentHTML('afterend', colorHtml);
-        colorContainer = document.getElementById('viewColorContainer');
-    }
-
-    const colorSelect = document.getElementById('viewColor');
-    if (product.color && product.color.length > 0) {
-        // কালার অ্যারে বা স্ট্রিং হলে তা অপশনে রূপান্তর করা
-        const colors = Array.isArray(product.color) ? product.color : product.color.split(',').map(c => c.trim());
-        colorSelect.innerHTML = colors.map(c => `<option value="${c}">${c}</option>`).join('');
-        colorContainer.style.display = 'block';
-    } else {
-        colorContainer.style.display = 'none';
-    }
-
-    document.getElementById('qtyValue').textContent = state.quantity;
-    document.getElementById('productViewModal').style.display = 'flex';
-        }
-            
-
-        function closeModal(id) {
-            document.getElementById(id).style.display = 'none';
-        }
-
-        function changeQty(delta) {
-            state.quantity = Math.max(1, state.quantity + delta);
-            document.getElementById('qtyValue').textContent = state.quantity;
-        }
-
-        function addToCart(productId) {
-            const product = state.products.find(item => String(item.id || item._id) === String(productId));
-            if (!product) return;
-            const pId = product.id || product._id;
-            const existing = state.cart.find(item => String(item.id) === String(pId));
-            if (existing) {
-                existing.qty += 1;
-            } else {
-                state.cart.push({ id: pId, title: product.title, price: product.price, image: product.image, qty: 1 });
-            }
-            saveCart();
-            alert('কার্টে যোগ করা হয়েছে!');
-        }
-
-        function saveCart() {
-            localStorage.setItem('shopeasy-cart', JSON.stringify(state.cart));
-            updateCartCount();
-        }
-
-        function updateCartCount() {
-            const count = state.cart.reduce((sum, item) => sum + item.qty, 0);
-            document.getElementById('cartCount').textContent = count;
-        }
-
-        function renderCart() {
-            const container = document.getElementById('cartItems');
-            if (!state.cart.length) {
-                container.innerHTML = '<div class="cart-empty">আপনার কার্ট খালি</div>';
-                document.getElementById('cartTotal').textContent = 'মোট: ৳0';
-                return;
-            }
-
-            let total = 0;
-            container.innerHTML = state.cart.map(item => {
-                total += Number(item.price) * item.qty;
-                return `
-                    <div class="cart-item">
-                        <img src="${item.image || 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=900&q=80'}">
-                        <div class="cart-item-info">
-                            <div class="cart-item-title">${item.title}</div>
-                            <div style="color:#ff6b6b; font-weight:bold;">৳ ${item.price}</div>
-                        </div>
-                        <div class="cart-item-controls">
-                            <span>x${item.qty}</span>
-                            <button onclick="removeFromCart('${item.id}')" style="color:red; background:none; border:none; cursor:pointer;"><i class="fa-solid fa-trash"></i></button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-            document.getElementById('cartTotal').textContent = `মোট: ৳${total}`;
-        }
-
-        function removeFromCart(id) {
-            state.cart = state.cart.filter(item => String(item.id) !== String(id));
-            saveCart();
-            renderCart();
-        }
-
-        async function checkoutCart() {
-            if (!state.cart.length) {
-                alert('আপনার কার্ট খালি!');
-                return;
-            }
-            alert('একটি প্রডাক্ট সিলেক্ট করে সরাসরি নাম, ফোন ও ঠিকানা দিয়ে অর্ডার করুন।');
-        }
-
-        async function submitOrder() {
-    if (!state.selectedProduct) return;
-    const customerName = document.getElementById('customerName').value.trim();
-    const phone = document.getElementById('customerPhone').value.trim();
-    const address = document.getElementById('customerAddress').value.trim();
-    
-    // ১. সাইজ এবং কালার ড্রপডাউন থেকে ভ্যালু নেওয়া
-    const sizeSelect = document.getElementById('viewVariety');
-    const size = sizeSelect ? sizeSelect.value : 'N/A';
-
-    const colorSelect = document.getElementById('viewColor');
-    const color = colorSelect ? colorSelect.value : 'N/A';
-
-    if (!customerName || !phone || !address) {
-        alert('দয়া করে নাম, ফোন এবং ঠিকানা পূরণ করুন।');
-        return;
-    }
-
-    // ২. সাইজ এবং কালার মিলিয়ে একটি স্ট্রিং তৈরি করা (যেমন: M / Color: Black)
-    const selectedVariant = `Size: ${size} | Color: ${color}`;
-
-    const orderData = {
-        customerName,
-        productName: state.selectedProduct.title,
-        size: selectedVariant, // সাইজ ও কালার একসাথে পাঠানো হচ্ছে
-        price: Number(state.selectedProduct.price) * Number(state.quantity),
-        address,
-        phone,
-        txnId: 'COD-' + Math.floor(100000 + Math.random() * 900000)
+    const state = {
+        products: [],
+        category: 'all',
+        selected: null,
+        qty: 1,
+        size: '',
+        color: '',
+        cart: loadCart()
     };
 
-    try {
-        const response = await fetch('/api/orders', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(orderData)
-        });
+    const $ = (id) => document.getElementById(id);
+    const bn = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
+    const money = (n) => '৳' + bn(Number(n) || 0);
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+    const pid = (p) => String(p._id || p.id);
 
-        const result = await response.json();
-        if (response.ok) {
-            alert('অর্ডার সফলভাবে সম্পন্ন হয়েছে!');
-            closeModal('productViewModal');
-            // ইনপুট ফিল্ডগুলো ক্লিয়ার করে দেওয়া
-            document.getElementById('customerName').value = '';
-            document.getElementById('customerPhone').value = '';
-            document.getElementById('customerAddress').value = '';
-        } else {
-            alert('অর্ডার করতে সমস্যা হয়েছে: ' + (result.error || result.message));
-        }
-    } catch (err) {
-        console.error('Order error:', err);
-        alert('সার্ভারে সংযোগ স্থাপন করতে সমস্যা হচ্ছে!');
+    /* ---------- Storage ---------- */
+    function loadCart() {
+        try {
+            const data = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
+            return Array.isArray(data) ? data.filter((i) => i && i.id != null && Number(i.qty) > 0) : [];
+        } catch (e) { return []; }
     }
+    function saveCart() {
+        try { localStorage.setItem(CART_KEY, JSON.stringify(state.cart)); } catch (e) { /* ignore */ }
+        updateCartCount();
+    }
+    function updateCartCount() {
+        $('cartCount').textContent = bn(state.cart.reduce((sum, i) => sum + Number(i.qty), 0));
+    }
+
+    /* ---------- Toast ---------- */
+    let toastTimer;
+    function toast(msg) {
+        const t = $('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    /* ---------- Status box ---------- */
+    function showStatus(html, isError) {
+        const box = $('statusBox');
+        box.innerHTML = html;
+        box.className = 'status-box' + (isError ? ' error' : '');
+        box.hidden = false;
+    }
+    function hideStatus() { $('statusBox').hidden = true; }
+
+    /* ---------- Products ---------- */
+    async function fetchProducts() {
+        $('productsGrid').innerHTML = '<div class="empty-box">প্রডাক্ট লোড হচ্ছে…</div>';
+        const slowTimer = setTimeout(() => {
+            showStatus('সার্ভার চালু হচ্ছে, কয়েক সেকেন্ড অপেক্ষা করুন…', false);
+        }, 4000);
+        try {
+            const res = await fetch(`${API_BASE}/api/products`);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+            state.products = Array.isArray(data) ? data : [];
+            hideStatus();
+            renderProducts();
+        } catch (err) {
+            console.error('Product fetch failed:', err);
+            $('productsGrid').innerHTML = '';
+            showStatus('প্রডাক্ট লোড করা যায়নি। <button type="button" id="retryBtn">আবার চেষ্টা করুন</button>', true);
+            const retry = $('retryBtn');
+            if (retry) retry.addEventListener('click', () => { hideStatus(); fetchProducts(); });
+        } finally {
+            clearTimeout(slowTimer);
         }
-        
+    }
 
-        function openAdminModal() {
-            document.getElementById('adminModal').style.display = 'flex';
+    function getSizes(p) {
+        return Array.isArray(p.sizes) ? p.sizes.map((s) => String(s).trim()).filter(Boolean) : [];
+    }
+    function getColors(p) {
+        if (!p.color) return [];
+        const arr = Array.isArray(p.color) ? p.color : String(p.color).split(',');
+        return arr.map((c) => String(c).trim()).filter(Boolean);
+    }
+    const hasOptions = (p) => getSizes(p).length > 0 || getColors(p).length > 0;
+
+    function renderProducts() {
+        const grid = $('productsGrid');
+        const list = state.category === 'all'
+            ? state.products
+            : state.products.filter((p) => String(p.category || '').toLowerCase() === state.category);
+
+        if (!list.length) {
+            grid.innerHTML = '<div class="empty-box">এই ক্যাটাগরিতে এখন কোনো প্রডাক্ট নেই।</div>';
+            return;
         }
 
-        function switchAdminTab(tab) {
-            document.querySelectorAll('.admin-tab-btn').forEach(btn => btn.classList.remove('active'));
-            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+        grid.innerHTML = list.map((p) => `
+            <div class="product-card" data-id="${esc(pid(p))}" role="button" tabindex="0" aria-label="${esc(p.title)}">
+                <img class="product-img" src="${esc(p.image || FALLBACK_IMG)}" alt="${esc(p.title)}" loading="lazy">
+                <div class="product-info">
+                    <div class="product-title">${esc(p.title)}</div>
+                    <div class="product-price">${money(p.price)}</div>
+                    <button class="add-cart-small" type="button" data-add="${esc(pid(p))}">কার্টে যোগ</button>
+                </div>
+            </div>
+        `).join('');
+    }
 
-            if (tab === 'login') {
-                if (event && event.target) event.target.classList.add('active');
-                document.getElementById('adminLoginTab').classList.add('active');
-            } else if (tab === 'orders') {
-                if (event && event.target) event.target.classList.add('active');
-                document.getElementById('adminOrdersTab').classList.add('active');
-                fetchAdminOrders();
-            }
+    /* ---------- Bottom sheet ---------- */
+    let lastFocus = null;
+
+    function openOverlay() {
+        $('overlay').classList.add('show');
+        document.body.classList.add('no-scroll');
+    }
+    function closeOverlay() {
+        $('overlay').classList.remove('show');
+        document.body.classList.remove('no-scroll');
+    }
+
+    function renderChips(groupId, chipsId, values, current) {
+        const group = $(groupId);
+        if (!values.length) { group.hidden = true; return; }
+        group.hidden = false;
+        $(chipsId).innerHTML = values.map((v) =>
+            `<button type="button" class="chip" data-v="${esc(v)}" aria-pressed="${v === current}">${esc(v)}</button>`
+        ).join('');
+    }
+
+    function bindChips(chipsId, key) {
+        $(chipsId).addEventListener('click', (e) => {
+            const btn = e.target.closest('.chip');
+            if (!btn) return;
+            state[key] = btn.dataset.v;
+            $(chipsId).querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c === btn)));
+        });
+    }
+
+    function updateSheetTotal() {
+        $('qtyValue').textContent = bn(state.qty);
+        $('sheetTotal').textContent = 'মোট ' + money(Number(state.selected.price) * state.qty);
+    }
+
+    function openSheet(id) {
+        const p = state.products.find((x) => pid(x) === String(id));
+        if (!p) return;
+        state.selected = p;
+        state.qty = 1;
+        const sizes = getSizes(p);
+        const colors = getColors(p);
+        state.size = sizes[0] || '';
+        state.color = colors[0] || '';
+
+        $('sheetImg').src = p.image || FALLBACK_IMG;
+        $('sheetImg').alt = p.title || '';
+        $('sheetTitle').textContent = p.title || '';
+        $('sheetPrice').textContent = money(p.price);
+        $('sheetDesc').textContent = p.desc || '';
+        $('sheetDesc').hidden = !p.desc;
+        renderChips('sizeGroup', 'sizeChips', sizes, state.size);
+        renderChips('colorGroup', 'colorChips', colors, state.color);
+        updateSheetTotal();
+
+        lastFocus = document.activeElement;
+        $('sheet').classList.add('open');
+        openOverlay();
+        $('sheetClose').focus();
+    }
+
+    function closeSheet() {
+        $('sheet').classList.remove('open');
+        if (!$('cartDrawer').classList.contains('open')) closeOverlay();
+        if (lastFocus && lastFocus.focus) lastFocus.focus();
+    }
+
+    /* ---------- Cart ---------- */
+    const itemKey = (i) => [i.id, i.size || '', i.color || ''].join('|');
+
+    function addToCart(p, size, color, qty) {
+        const item = {
+            id: pid(p), title: p.title, price: Number(p.price), image: p.image || '',
+            size: size || '', color: color || '', qty: qty
+        };
+        const existing = state.cart.find((i) => itemKey(i) === itemKey(item));
+        if (existing) existing.qty += qty; else state.cart.push(item);
+        saveCart();
+        toast('কার্টে যোগ হয়েছে ✓');
+    }
+
+    function variantText(i) {
+        return [i.size, i.color].filter((v) => v && v !== 'N/A').join(' / ');
+    }
+
+    function renderCart() {
+        const box = $('cartItems');
+        const btn = $('checkoutBtn');
+        if (!state.cart.length) {
+            box.innerHTML = '<div class="cart-empty">আপনার কার্ট খালি</div>';
+            $('cartTotal').textContent = money(0);
+            btn.disabled = true;
+            return;
         }
-
-        async function adminLogin() {
-            const username = document.getElementById('adminUsername').value;
-            const password = document.getElementById('adminPassword').value;
-
-            try {
-                const res = await fetch(`${API_BASE}/api/admin/login`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username, password })
-                });
-
-                const data = await res.json();
-                if (!res.ok) throw new Error(data.error || 'Login failed');
-
-                localStorage.setItem('shopeasy-token', data.token);
-                alert('লগইন সফল হয়েছে!');
-
-                document.querySelectorAll('.admin-tab-btn')[1].classList.add('active');
-                document.querySelectorAll('.admin-tab-btn')[0].classList.remove('active');
-                document.getElementById('adminLoginTab').classList.remove('active');
-                document.getElementById('adminOrdersTab').classList.add('active');
-                fetchAdminOrders();
-            } catch (err) {
-                alert('লগইন ব্যর্থ: ' + err.message);
-            }
-        }
-
-        async function fetchAdminOrders() {
-            const token = localStorage.getItem('shopeasy-token');
-            if (!token) {
-                alert('দয়া করে প্রথমে লগইন করুন।');
-                return;
-            }
-
-            try {
-                const res = await fetch(`${API_BASE}/api/admin/orders`, {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-                const orders = await res.json();
-                const list = document.getElementById('ordersList');
-
-                if (!Array.isArray(orders) || !orders.length) {
-                    list.innerHTML = '<p style="padding:10px; color:#666;">কোনো অর্ডার পাওয়া যায়নি।</p>';
-                    return;
-                }
-
-                list.innerHTML = orders.map(o => `
-                    <div class="order-card">
-                        <div class="order-header">
-                            <span><b>#${o._id || o.id}</b> - ${o.customer_name}</span>
-                            <span class="order-price">৳ ${o.price}</span>
-                        </div>
-                        <div class="order-body">
-                            <p><b>প্রডাক্ট:</b> ${o.product}</p>
-                            <p><b>ফোন:</b> ${o.phone}</p>
-                            <p><b>ঠিকানা:</b> ${o.address}</p>
+        btn.disabled = false;
+        let total = 0;
+        box.innerHTML = state.cart.map((i, idx) => {
+            total += Number(i.price) * Number(i.qty);
+            const v = variantText(i);
+            return `
+                <div class="cart-item">
+                    <img src="${esc(i.image || FALLBACK_IMG)}" alt="">
+                    <div>
+                        <div class="cart-item-title">${esc(i.title)}</div>
+                        ${v ? `<div class="cart-item-var">${esc(v)}</div>` : ''}
+                        <div class="cart-item-row">
+                            <div class="qty">
+                                <button type="button" data-act="dec" data-i="${idx}" aria-label="কমান">&minus;</button>
+                                <span>${bn(i.qty)}</span>
+                                <button type="button" data-act="inc" data-i="${idx}" aria-label="বাড়ান">+</button>
+                            </div>
+                            <div class="cart-item-price">${money(Number(i.price) * Number(i.qty))}</div>
+                            <button class="del-btn" type="button" data-act="del" data-i="${idx}" aria-label="মুছুন"><i class="fa-solid fa-trash"></i></button>
                         </div>
                     </div>
-                `).join('');
-            } catch (err) {
-                console.error('Failed to fetch orders:', err);
-            }
-        }
+                </div>`;
+        }).join('');
+        $('cartTotal').textContent = money(total);
+    }
 
+    function openCart() {
+        renderCart();
+        lastFocus = document.activeElement;
+        $('cartDrawer').classList.add('open');
+        openOverlay();
+        $('cartClose').focus();
+    }
+    function closeCart() {
+        $('cartDrawer').classList.remove('open');
+        if (!$('sheet').classList.contains('open')) closeOverlay();
+        if (lastFocus && lastFocus.focus) lastFocus.focus();
+    }
+
+    /* ---------- Events ---------- */
+    function init() {
+        // categories
+        $('categoryBar').addEventListener('click', (e) => {
+            const btn = e.target.closest('.cat-btn');
+            if (!btn) return;
+            document.querySelectorAll('.cat-btn').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            state.category = btn.dataset.cat;
+            renderProducts();
+        });
+
+        // product grid
+        const grid = $('productsGrid');
+        grid.addEventListener('click', (e) => {
+            const addBtn = e.target.closest('[data-add]');
+            if (addBtn) {
+                e.stopPropagation();
+                const p = state.products.find((x) => pid(x) === addBtn.dataset.add);
+                if (!p) return;
+                if (hasOptions(p)) openSheet(pid(p));
+                else addToCart(p, '', '', 1);
+                return;
+            }
+            const card = e.target.closest('.product-card');
+            if (card) openSheet(card.dataset.id);
+        });
+        grid.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            const card = e.target.closest('.product-card');
+            if (card && e.target === card) { e.preventDefault(); openSheet(card.dataset.id); }
+        });
+        grid.addEventListener('error', (e) => {
+            const img = e.target;
+            if (img.tagName === 'IMG' && !img.dataset.fb) { img.dataset.fb = '1'; img.src = FALLBACK_IMG; }
+        }, true);
+
+        // sheet
+        bindChips('sizeChips', 'size');
+        bindChips('colorChips', 'color');
+        $('sheetClose').addEventListener('click', closeSheet);
+        $('qtyMinus').addEventListener('click', () => { state.qty = Math.max(1, state.qty - 1); updateSheetTotal(); });
+        $('qtyPlus').addEventListener('click', () => { state.qty = Math.min(20, state.qty + 1); updateSheetTotal(); });
+        $('addBtn').addEventListener('click', () => {
+            addToCart(state.selected, state.size, state.color, state.qty);
+            closeSheet();
+        });
+        $('buyBtn').addEventListener('click', () => {
+            const p = state.selected;
+            const item = {
+                id: pid(p), title: p.title, price: Number(p.price), image: p.image || '',
+                size: state.size, color: state.color, qty: state.qty
+            };
+            try { sessionStorage.setItem(BUY_KEY, JSON.stringify([item])); } catch (e) { /* ignore */ }
+            window.location.href = 'checkout.html';
+        });
+        $('sheet').addEventListener('error', (e) => {
+            if (e.target.tagName === 'IMG' && !e.target.dataset.fb) { e.target.dataset.fb = '1'; e.target.src = FALLBACK_IMG; }
+        }, true);
+
+        // cart
+        $('cartBtn').addEventListener('click', openCart);
+        $('cartClose').addEventListener('click', closeCart);
+        $('cartItems').addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-act]');
+            if (!btn) return;
+            const i = Number(btn.dataset.i);
+            const item = state.cart[i];
+            if (!item) return;
+            if (btn.dataset.act === 'inc') item.qty = Math.min(20, Number(item.qty) + 1);
+            if (btn.dataset.act === 'dec') item.qty = Number(item.qty) - 1;
+            if (btn.dataset.act === 'del' || item.qty <= 0) state.cart.splice(i, 1);
+            saveCart();
+            renderCart();
+        });
+        $('cartItems').addEventListener('error', (e) => {
+            if (e.target.tagName === 'IMG' && !e.target.dataset.fb) { e.target.dataset.fb = '1'; e.target.src = FALLBACK_IMG; }
+        }, true);
+        $('checkoutBtn').addEventListener('click', () => {
+            if (!state.cart.length) return;
+            try { sessionStorage.removeItem(BUY_KEY); } catch (e) { /* ignore */ }
+            window.location.href = 'checkout.html';
+        });
+
+        // overlay + keyboard
+        $('overlay').addEventListener('click', () => {
+            if ($('sheet').classList.contains('open')) closeSheet();
+            if ($('cartDrawer').classList.contains('open')) closeCart();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            if ($('sheet').classList.contains('open')) closeSheet();
+            else if ($('cartDrawer').classList.contains('open')) closeCart();
+        });
+
+        // coming back from checkout (back button) -> refresh cart
+        window.addEventListener('pageshow', () => {
+            state.cart = loadCart();
+            updateCartCount();
+            if ($('cartDrawer').classList.contains('open')) renderCart();
+        });
+
+        updateCartCount();
         fetchProducts();
+    }
+
+    init();
+})();
