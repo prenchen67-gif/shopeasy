@@ -3,84 +3,107 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
     <title>অ্যাডমিন ড্যাশবোর্ড</title>
     <style>
+        * { box-sizing: border-box; }
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; margin: 0; display: flex; }
-        .sidebar { width: 250px; background-color: #2c3e50; color: #fff; height: 100vh; padding: 20px; box-sizing: border-box; position: fixed; }
-        .sidebar h2 { color: #ff6b6b; font-size: 20px; margin-bottom: 20px; }
-        .sidebar a { display: block; color: #bdc3c7; padding: 10px 0; text-decoration: none; border-bottom: 1px solid #34495e; cursor: pointer; transition: 0.3s; }
-        .sidebar a:hover, .sidebar a.active { color: #fff; padding-left: 5px; font-weight: bold; }
-        .main-content { margin-left: 250px; flex: 1; padding: 30px; }
+        .sidebar { width: 250px; background-color: #2c3e50; color: #fff; height: 100vh; padding: 20px; position: fixed; }
+        .sidebar h2 { color: #ff6b6b; font-size: 20px; margin: 0 0 20px; }
+        .sidebar a, .sidebar button.link { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid #34495e; color: #bdc3c7; padding: 10px 0; text-decoration: none; cursor: pointer; transition: 0.3s; font-size: 16px; font-family: inherit; }
+        .sidebar a:hover, .sidebar a.active, .sidebar button.link:hover { color: #fff; padding-left: 5px; font-weight: bold; }
+        .main-content { margin-left: 250px; flex: 1; padding: 30px; min-width: 0; }
         .card { background-color: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 30px; }
+        .card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+        .card-head h2 { margin: 0; }
+        .summary { color: #555; font-size: 14px; }
         .form-group { margin-bottom: 15px; }
         .form-group label { display: block; margin-bottom: 5px; font-weight: bold; color: #333; }
-        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 14px; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 16px; font-family: inherit; }
+        .hint { font-size: 12px; color: #777; margin-top: 4px; }
         .btn { background-color: #27ae60; color: white; padding: 12px 20px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; font-weight: bold; width: 100%; }
         .btn:hover { background-color: #219150; }
-        .checkbox-group { display: flex; gap: 15px; margin-top: 5px; }
+        .btn:disabled { opacity: .6; cursor: not-allowed; }
+        .btn-small { width: auto; padding: 8px 14px; font-size: 14px; background: #2c3e50; }
+        .btn-small:hover { background: #1f2d3a; }
+        .checkbox-group { display: flex; gap: 15px; margin-top: 5px; flex-wrap: wrap; }
         .checkbox-group label { font-weight: normal; cursor: pointer; }
-        
-        /* টেবিল স্টাইল (অর্ডার লিস্টের জন্য) */
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
-        th { background-color: #f8f9fa; color: #333; }
-
-        /* সেকশন শো/হাইড করার ক্লাস */
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; min-width: 900px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; font-size: 14px; vertical-align: top; }
+        th { background-color: #f8f9fa; color: #333; white-space: nowrap; }
+        tr.pending td { background: #fffbea; }
+        .tag { background: #eef2f3; padding: 2px 6px; border-radius: 4px; font-weight: bold; display: inline-block; }
+        select.status { padding: 6px; border-radius: 4px; font-weight: bold; background: #fff; font-size: 14px; }
         .admin-section { display: none; }
+        .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: #2c3e50; color: #fff; padding: 11px 20px; border-radius: 999px; opacity: 0; transition: .2s; pointer-events: none; z-index: 50; max-width: 90%; }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+        .toast.error { background: #b42318; }
+
+        @media (max-width: 800px) {
+            body { display: block; }
+            .sidebar { position: static; width: 100%; height: auto; display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; padding: 12px 16px; }
+            .sidebar h2 { width: 100%; margin: 0 0 4px; }
+            .sidebar a, .sidebar button.link { width: auto; border: 0; padding: 6px 0; }
+            .main-content { margin-left: 0; padding: 14px; }
+            .card { padding: 16px; }
+        }
     </style>
 </head>
 <body>
 
-    <!-- সাইডবার -->
     <div class="sidebar">
         <h2>অ্যাডমিন প্যানেল</h2>
-        <a href="#" id="menu-orders" onclick="switchSection('orders', event)">অর্ডার তালিকা</a>
-        <a href="#" id="menu-products" onclick="switchSection('products', event)">প্রোডাক্ট যোগ করুন</a>
-        <a href="/admin.html">লগ আউট</a>
+        <a href="#" id="menu-orders">অর্ডার তালিকা</a>
+        <a href="#" id="menu-products">প্রোডাক্ট যোগ করুন</a>
+        <button class="link" id="logoutBtn" type="button">লগ আউট</button>
     </div>
 
-    <!-- মেইন কন্টেন্ট -->
     <div class="main-content">
-        
-        <!-- ১. অর্ডার তালিকা সেকশন -->
+
+        <!-- Orders -->
         <div class="card admin-section" id="orders-section">
-            <h2>গ্রাহকদের অর্ডার তালিকা</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th>অর্ডার আইডি</th>
-                        <th>গ্রাহকের নাম</th>
-                        <th>প্রোডাক্ট</th>
-                        <th>মূল্য</th>
-                        <th>সাইজ</th>
-                        <th>এড্রেস (Address)</th>
-                        <th>TXNID</th>
-                        <th>PHONE NUMBER</th>
-                        <th>স্ট্যাটাস</th>
-                    </tr>
-                </thead>
-                <tbody id="orderTableBody">
-                    <tr>
-                        <td colspan="9" style="text-align: center; color: #777;">লোড হচ্ছে...</td>
-                    </tr>
-                </tbody>
-            </table>
+            <div class="card-head">
+                <h2>গ্রাহকদের অর্ডার তালিকা</h2>
+                <button class="btn btn-small" id="refreshBtn" type="button">রিফ্রেশ</button>
+            </div>
+            <div class="summary" id="orderSummary"></div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>অর্ডার নং</th>
+                            <th>তারিখ</th>
+                            <th>গ্রাহকের নাম</th>
+                            <th>প্রোডাক্ট</th>
+                            <th>ডেলিভারিতে নিতে হবে</th>
+                            <th>সাইজ / কালার</th>
+                            <th>ঠিকানা</th>
+                            <th>অগ্রিম পেমেন্ট (TXNID)</th>
+                            <th>ফোন</th>
+                            <th>স্ট্যাটাস</th>
+                        </tr>
+                    </thead>
+                    <tbody id="orderTableBody">
+                        <tr><td colspan="10" style="text-align:center;color:#777;">লোড হচ্ছে...</td></tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
 
-        <!-- ২. প্রোডাক্ট যোগ করার ফর্ম সেকশন -->
+        <!-- Add product -->
         <div class="card admin-section" id="add-product">
             <h2>নতুন প্রোডাক্ট যোগ করুন</h2>
             <form id="productForm">
-                
+
                 <div class="form-group">
                     <label for="title">প্রোডাক্টের নাম</label>
                     <input type="text" id="title" required placeholder="যেমন: টি-শার্ট">
                 </div>
 
-                <!-- ক্যাটাগরি সিলেক্ট -->
                 <div class="form-group">
                     <label for="productCategory">ক্যাটাগরি</label>
-                    <select id="productCategory" required onchange="toggleSizeOption()">
+                    <select id="productCategory" required>
                         <option value="">ক্যাটাগরি সিলেক্ট করুন</option>
                         <option value="Fashion">Fashion</option>
                         <option value="Electronics">Electronics</option>
@@ -88,8 +111,7 @@
                     </select>
                 </div>
 
-                <!-- ডাইনামিক সাইজ (Fashion সিলেক্ট করলেই দেখাবে) -->
-                <div class="form-group" id="sizeGroup" style="display: none;">
+                <div class="form-group" id="sizeGroup" style="display:none;">
                     <label>সাইজ সিলেক্ট করুন (Fashion Category-র জন্য)</label>
                     <div class="checkbox-group">
                         <label><input type="checkbox" name="sizes" value="S"> S</label>
@@ -101,8 +123,14 @@
                 </div>
 
                 <div class="form-group">
+                    <label for="colors">কালার (ঐচ্ছিক)</label>
+                    <input type="text" id="colors" placeholder="যেমন: Black, White, Blue">
+                    <div class="hint">একাধিক কালার হলে কমা (,) দিয়ে আলাদা করুন।</div>
+                </div>
+
+                <div class="form-group">
                     <label for="price">মূল্য (টাকা)</label>
-                    <input type="number" id="price" required placeholder="যেমন: ৫০০">
+                    <input type="number" id="price" required min="0" inputmode="numeric" placeholder="যেমন: 500">
                 </div>
 
                 <div class="form-group">
@@ -115,165 +143,176 @@
                     <textarea id="desc" rows="4" placeholder="প্রোডাক্টের বিস্তারিত তথ্য..."></textarea>
                 </div>
 
-                <button type="submit" class="btn">প্রোডাক্ট সেভ করুন</button>
+                <button type="submit" class="btn" id="saveBtn">প্রোডাক্ট সেভ করুন</button>
             </form>
         </div>
 
     </div>
 
+    <div class="toast" id="toast" role="status"></div>
+
     <script>
-        // সেকশন সুইচ করার লজিক
-        function switchSection(sectionId, event) {
-            if (event) event.preventDefault();
+        const TOKEN_KEY = 'shopeasy-token';
+        const $ = (id) => document.getElementById(id);
+        const STATUSES = ['Pending', 'Active', 'Completed', 'Cancelled'];
 
-            // দুইটা সেকশনই বন্ধ করে দেওয়া
-            document.getElementById('orders-section').style.display = 'none';
-            document.getElementById('add-product').style.display = 'none';
+        // ---- Login guard: no token -> back to login page ----
+        function getToken() { try { return localStorage.getItem(TOKEN_KEY); } catch (e) { return null; } }
+        function goLogin() {
+            try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* ignore */ }
+            window.location.replace('/admin.html');
+        }
+        if (!getToken()) goLogin();
 
-            // মেনু থেকে অ্যাক্টিভ ক্লাস রিমুভ করা
-            document.getElementById('menu-orders').classList.remove('active');
-            document.getElementById('menu-products').classList.remove('active');
+        // ---- helpers ----
+        const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => (
+            { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+        ));
 
-            // সিলেক্ট করা সেকশনটি চালু করা
-            if (sectionId === 'orders') {
-                document.getElementById('orders-section').style.display = 'block';
-                document.getElementById('menu-orders').classList.add('active');
-                loadOrders(); // অর্ডার রিফ্রেশ করা
-            } else if (sectionId === 'products') {
-                document.getElementById('add-product').style.display = 'block';
-                document.getElementById('menu-products').classList.add('active');
-            }
+        let toastTimer;
+        function toast(msg, isError) {
+            const t = $('toast');
+            t.textContent = msg;
+            t.className = 'toast show' + (isError ? ' error' : '');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
         }
 
-        // ক্যাটাগরি অনুযায়ী সাইজ অপশন শো/হাইড করার ফাংশন
-        function toggleSizeOption() {
-            const category = document.getElementById('productCategory').value;
-            const sizeGroup = document.getElementById('sizeGroup');
-            
-            if (category === 'Fashion') {
-                sizeGroup.style.display = 'block';
-            } else {
-                sizeGroup.style.display = 'none';
-                document.querySelectorAll('input[name="sizes"]').forEach(cb => cb.checked = false);
-            }
-        }
-
-        // ফর্ম সাবমিট হ্যান্ডলার (প্রোডাক্ট সেভ করার জন্য)
-        document.getElementById('productForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-
-            const title = document.getElementById('title').value;
-            const category = document.getElementById('productCategory').value;
-            const price = document.getElementById('price').value;
-            const image = document.getElementById('image').value;
-            const desc = document.getElementById('desc').value;
-
-            const selectedSizes = [];
-            if (category === 'Fashion') {
-                document.querySelectorAll('input[name="sizes"]:checked').forEach(cb => {
-                    selectedSizes.push(cb.value);
-                });
-            }
-
-            try {
-                const response = await fetch('/api/products', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ 
-                        title, 
-                        category, 
-                        sizes: selectedSizes, 
-                        price, 
-                        image, 
-                        desc
-                    })
-                });
-
-                const data = await response.json();
-
-                if (response.ok) {
-                    alert('প্রোডাক্ট সফলভাবে জমা হয়েছে!');
-                    document.getElementById('productForm').reset();
-                    toggleSizeOption();
-                } else {
-                    alert('প্রোডাক্ট যোগ করতে সমস্যা হয়েছে: ' + data.message);
+        // every request carries the token; 401 -> logout
+        async function api(url, options = {}) {
+            const res = await fetch(url, {
+                ...options,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + getToken(),
+                    ...(options.headers || {})
                 }
-            } catch (error) {
-                console.error('Error:', error);
-                alert('সার্ভারে সমস্যা হয়েছে!');
+            });
+            if (res.status === 401) { goLogin(); throw new Error('Unauthorized'); }
+            let data = {};
+            try { data = await res.json(); } catch (e) { /* ignore */ }
+            return { ok: res.ok, data };
+        }
+
+        // ---- sections ----
+        function switchSection(id, event) {
+            if (event) event.preventDefault();
+            $('orders-section').style.display = 'none';
+            $('add-product').style.display = 'none';
+            $('menu-orders').classList.remove('active');
+            $('menu-products').classList.remove('active');
+
+            if (id === 'orders') {
+                $('orders-section').style.display = 'block';
+                $('menu-orders').classList.add('active');
+                loadOrders();
+            } else {
+                $('add-product').style.display = 'block';
+                $('menu-products').classList.add('active');
+            }
+        }
+        $('menu-orders').addEventListener('click', (e) => switchSection('orders', e));
+        $('menu-products').addEventListener('click', (e) => switchSection('products', e));
+        $('refreshBtn').addEventListener('click', loadOrders);
+        $('logoutBtn').addEventListener('click', goLogin);
+
+        // ---- product form ----
+        $('productCategory').addEventListener('change', () => {
+            const isFashion = $('productCategory').value === 'Fashion';
+            $('sizeGroup').style.display = isFashion ? 'block' : 'none';
+            if (!isFashion) document.querySelectorAll('input[name="sizes"]').forEach((cb) => { cb.checked = false; });
+        });
+
+        $('productForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = $('saveBtn');
+            const sizes = [...document.querySelectorAll('input[name="sizes"]:checked')].map((cb) => cb.value);
+            const body = {
+                title: $('title').value.trim(),
+                category: $('productCategory').value,
+                sizes,
+                color: $('colors').value,
+                price: $('price').value,
+                image: $('image').value.trim(),
+                desc: $('desc').value
+            };
+            btn.disabled = true;
+            try {
+                const { ok, data } = await api('/api/products', { method: 'POST', body: JSON.stringify(body) });
+                if (ok) {
+                    toast('প্রোডাক্ট সফলভাবে জমা হয়েছে ✓');
+                    $('productForm').reset();
+                    $('sizeGroup').style.display = 'none';
+                } else {
+                    toast(data.message || 'প্রোডাক্ট যোগ করা যায়নি', true);
+                }
+            } catch (err) {
+                if (err.message !== 'Unauthorized') toast('সার্ভারে সমস্যা হয়েছে!', true);
+            } finally {
+                btn.disabled = false;
             }
         });
 
-        // অর্ডার ডাটা সার্ভার থেকে এনে ড্যাশবোর্ডে দেখানোর ফাংশন
+        // ---- orders ----
         async function loadOrders() {
+            const body = $('orderTableBody');
             try {
-                const response = await fetch('/api/orders');
-                const orders = await response.json();
-                
-                const tableBody = document.getElementById('orderTableBody');
-                tableBody.innerHTML = '';
+                const { ok, data } = await api('/api/admin/orders');
+                if (!ok || !Array.isArray(data)) throw new Error('load failed');
 
-                if (orders.length === 0) {
-                    tableBody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: #777;">কোনো নতুন অর্ডার নেই</td></tr>`;
+                if (!data.length) {
+                    body.innerHTML = '<tr><td colspan="10" style="text-align:center;color:#777;">কোনো অর্ডার নেই</td></tr>';
+                    $('orderSummary').textContent = '';
                     return;
                 }
 
-                orders.forEach((order, index) => {
-    const row = `
-        <tr>
-            <td>#${index + 1}</td>
-            <td>${order.customerName}</td>
-            <td>${order.productName || order.title || 'N/A'}</td>
-            <td>${order.price} টাকা</td>
-            <td><span style="background: #eef2f3; padding: 2px 6px; border-radius: 4px; font-weight: bold;">${order.size || 'N/A'}</span></td>
-            <td>${order.address}</td>
-            <td><strong>${order.txnId}</strong></td>
-            <td>${order.phone}</td>
-            <td>
-                <select onchange="updateOrderStatus('${order._id}', this.value)" style="padding: 5px; border-radius: 4px; font-weight: bold; background: #fff;">
-                    <option value="Pending" ${order.status === 'Pending' ? 'selected' : ''}>Pending</option>
-                    <option value="Active" ${order.status === 'Active' ? 'selected' : ''}>Active</option>
-                    <option value="Completed" ${order.status === 'Completed' ? 'selected' : ''}>Completed</option>
-                    <option value="Cancelled" ${order.status === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
-                </select>
-            </td>
-        </tr>
-    `;
-    tableBody.innerHTML += row;
-});
-                                                          
-            } catch (error) {
-                console.error('Error loading orders:', error);
-                document.getElementById('orderTableBody').innerHTML = `<tr><td colspan="9" style="text-align: center; color: red;">অর্ডার লোড করতে সমস্যা হয়েছে</td></tr>`;
+                const pending = data.filter((o) => o.status === 'Pending').length;
+                $('orderSummary').textContent = `মোট অর্ডার: ${data.length}, Pending: ${pending}`;
+
+                body.innerHTML = data.map((o) => {
+                    const no = String(o._id || '').slice(-6).toUpperCase();
+                    const date = o.createdAt ? new Date(o.createdAt).toLocaleString('bn-BD', { dateStyle: 'short', timeStyle: 'short' }) : '';
+                    const opts = STATUSES.map((s) => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`).join('');
+                    return `
+                        <tr class="${o.status === 'Pending' ? 'pending' : ''}">
+                            <td><strong>#${esc(no)}</strong></td>
+                            <td>${esc(date)}</td>
+                            <td>${esc(o.customerName)}</td>
+                            <td>${esc(o.productName || 'N/A')}</td>
+                            <td>${esc(o.price)} টাকা</td>
+                            <td><span class="tag">${esc(o.size || 'N/A')}</span></td>
+                            <td>${esc(o.address)}</td>
+                            <td><strong>${esc(o.txnId)}</strong></td>
+                            <td>${esc(o.phone)}</td>
+                            <td><select class="status" data-id="${esc(o._id)}">${opts}</select></td>
+                        </tr>`;
+                }).join('');
+            } catch (err) {
+                if (err.message === 'Unauthorized') return;
+                console.error('Error loading orders:', err);
+                body.innerHTML = '<tr><td colspan="10" style="text-align:center;color:red;">অর্ডার লোড করতে সমস্যা হয়েছে</td></tr>';
             }
         }
 
-        // বাই ডিফল্ট 'অর্ডার তালিকা' ওপেন হবে
-        window.onload = function() {
-            switchSection('orders');
-        };
-       
-        async function updateOrderStatus(orderId, newStatus) {
-    try {
-        const response = await fetch(`/api/orders/${orderId}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status: newStatus })
+        $('orderTableBody').addEventListener('change', async (e) => {
+            const sel = e.target.closest('select.status');
+            if (!sel) return;
+            sel.disabled = true;
+            try {
+                const { ok, data } = await api('/api/orders/' + encodeURIComponent(sel.dataset.id), {
+                    method: 'PUT',
+                    body: JSON.stringify({ status: sel.value })
+                });
+                if (ok) toast('স্ট্যাটাস আপডেট হয়েছে: ' + sel.value);
+                else { toast(data.error || 'স্ট্যাটাস বদলানো যায়নি', true); loadOrders(); }
+            } catch (err) {
+                if (err.message !== 'Unauthorized') { toast('সার্ভারে সমস্যা হয়েছে!', true); loadOrders(); }
+            } finally {
+                sel.disabled = false;
+            }
         });
-        
-        const data = await response.json();
-        if (response.ok) {
-            alert('Order status successfully updated to ' + newStatus);
-        } else {
-            alert('Failed to update status: ' + (data.error || data.message));
-        }
-    } catch (err) {
-        console.error('Error updating status:', err);
-        alert('Server error while updating status!');
-    }
-    }
-        
+
+        switchSection('orders');
     </script>
 </body>
-    </html>
-    
+</html>
