@@ -251,8 +251,30 @@
         if (lastFocus && lastFocus.focus) lastFocus.focus();
     }
 
+    /* ---------- Banner text: right-to-left slide (JS driven) ---------- */
+    function startBannerMarquee() {
+        const h1 = document.querySelector('.hero h1');
+        if (!h1) return;
+        // CSS অ্যানিমেশন বা ফোনের "animation off" সেটিং-এর ওপর নির্ভর না করে নিজে চালানো হয়
+        h1.style.animation = 'none';
+        h1.style.whiteSpace = 'nowrap';
+        h1.style.padding = '0';
+        const DURATION = 8000; // ms
+        let start = null;
+        function frame(ts) {
+            if (start === null) start = ts;
+            const p = ((ts - start) % DURATION) / DURATION; // 0 → 1
+            h1.style.transform = 'translateX(' + (100 - 200 * p) + '%)';
+            h1.style.opacity = p < 0.1 ? p / 0.1 : (p > 0.9 ? (1 - p) / 0.1 : 1);
+            requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+    }
+
     /* ---------- Events ---------- */
     function init() {
+        startBannerMarquee();
+
         // categories
         $('categoryBar').addEventListener('click', (e) => {
             const btn = e.target.closest('.cat-btn');
