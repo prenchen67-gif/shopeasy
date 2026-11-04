@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>অর্ডার সম্পন্ন করুন - ShopEasy</title>
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#222f3e">
+    <meta name="format-detection" content="telephone=no">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header class="site-header">
+        <a class="back-link" href="index.html"><i class="fa-solid fa-arrow-left"></i> কেনাকাটা চালিয়ে যান</a>
+        <a class="logo" href="index.html">Shop<span>Easy</span></a>
+    </header>
+
+    <main class="co-wrap">
+
+        <!-- Checkout view -->
+        <div id="checkoutView">
+            <section class="co-card">
+                <h2>আপনার অর্ডার</h2>
+                <div id="sumList"></div>
+                <a class="edit-link" href="index.html">পরিবর্তন করুন</a>
+            </section>
+
+            <form id="orderForm" novalidate>
+                <section class="co-card">
+                    <h2>ডেলিভারির তথ্য</h2>
+
+                    <div class="field">
+                        <label for="name">আপনার নাম</label>
+                        <input id="name" type="text" autocomplete="name" placeholder="পূর্ণ নাম">
+                        <div class="err"></div>
+                    </div>
+
+                    <div class="field">
+                        <label for="phone">মোবাইল নম্বর</label>
+                        <input id="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="16" placeholder="01XXXXXXXXX">
+                        <div class="err"></div>
+                    </div>
+
+                    <div class="field">
+                        <label for="address">সম্পূর্ণ ঠিকানা</label>
+                        <textarea id="address" rows="3" autocomplete="street-address" placeholder="বাড়ি/রোড, এলাকা, থানা, জেলা"></textarea>
+                        <div class="err"></div>
+                    </div>
+
+                    <div class="field">
+                        <label for="note">নোট <span class="opt-tag">(ঐচ্ছিক)</span></label>
+                        <input id="note" type="text" maxlength="150" placeholder="কিছু জানানোর থাকলে লিখুন">
+                        <div class="err"></div>
+                    </div>
+                </section>
+
+                <section class="co-card">
+                    <h2>অগ্রিম ডেলিভারি চার্জ পাঠান</h2>
+
+                    <div class="notice">
+                        অর্ডার কনফার্ম করতে আগে ডেলিভারি চার্জ <strong>৳১৫০</strong> নিচের নম্বরে
+                        <strong>Send Money</strong> করুন (bKash বা Nagad)।
+                        <div class="notice-num">
+                            <span id="payNumber">01607576586</span>
+                            <button type="button" class="copy-btn" id="copyBtn">কপি</button>
+                        </div>
+                        টাকা পাঠানোর পর নিচে Transaction ID লিখুন।
+                    </div>
+
+                    <div class="field">
+                        <div class="label">কোথা থেকে পাঠিয়েছেন?</div>
+                        <div class="methods" role="radiogroup" aria-label="পেমেন্ট মাধ্যম">
+                            <label class="method bkash"><input type="radio" name="method" value="bKash"> bKash</label>
+                            <label class="method nagad"><input type="radio" name="method" value="Nagad"> Nagad</label>
+                        </div>
+                        <div class="err" id="methodErr"></div>
+                    </div>
+
+                    <div class="field">
+                        <label for="senderPhone">যে নম্বর থেকে পাঠিয়েছেন</label>
+                        <input id="senderPhone" type="tel" inputmode="numeric" maxlength="16" placeholder="01XXXXXXXXX">
+                        <div class="err"></div>
+                    </div>
+
+                    <div class="field">
+                        <label for="txnId">Transaction ID</label>
+                        <input id="txnId" type="text" autocapitalize="characters" autocomplete="off" maxlength="14" placeholder="যেমন: 8N7A6D5EXY">
+                        <div class="hint">পেমেন্টের পর পাওয়া মেসেজে TrxID লেখা থাকে।</div>
+                        <div class="err"></div>
+                    </div>
+                </section>
+
+                <section class="co-card totals">
+                    <div class="row"><span>প্রডাক্টের দাম</span><span id="subtotal"></span></div>
+                    <div class="row">
+                        <span>ডেলিভারি চার্জ<small>অগ্রিম পরিশোধ করতে হবে</small></span>
+                        <span id="delivery"></span>
+                    </div>
+                    <div class="row due">
+                        <span>ডেলিভারির সময় দিতে হবে</span>
+                        <span id="due"></span>
+                    </div>
+                </section>
+
+                <div class="form-error" id="formError" role="alert" hidden></div>
+                <button class="btn btn-primary btn-block" id="submitBtn" type="submit">অর্ডার কনফার্ম করুন</button>
+                <p class="assure">ক্যাশ অন ডেলিভারি এবং সহজ রিটার্ন সুবিধা</p>
+            </form>
+        </div>
+
+        <!-- Success view -->
+        <div id="successView" class="success" hidden>
+            <div class="success-icon"><i class="fa-solid fa-check"></i></div>
+            <h2>অর্ডার পাওয়া গেছে</h2>
+            <p>আপনার অর্ডার নম্বর</p>
+            <div class="order-no" id="orderNo"></div>
+            <div class="success-box">
+                আমরা শীঘ্রই আপনার সাথে যোগাযোগ করব। পণ্য হাতে পেয়ে ডেলিভারিম্যানকে
+                <strong id="dueAfter"></strong> দিন।
+            </div>
+            <div class="success-actions">
+                <a class="btn btn-wa" id="waBtn" href="#" target="_blank" rel="noopener">
+                    <i class="fa-brands fa-whatsapp"></i> WhatsApp-এ কনফার্ম করুন
+                </a>
+                <a class="btn btn-outline" href="index.html">আরও কেনাকাটা করুন</a>
+            </div>
+        </div>
+    </main>
+
+    <div class="co-footer">&copy; 2026 ShopEasy. All rights reserved.</div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="checkout.js"></script>
+</body>
+</html>
