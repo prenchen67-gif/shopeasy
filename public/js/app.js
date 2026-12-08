@@ -75,7 +75,7 @@ function drawProd(){
   $("v-product").innerHTML='<div class="bc"><a href="#top">হোম</a> › '+CATS[x.c]+' › '+x.n+'</div>'
     +'<div class="sec pg">'
       +'<div><div class="pic" style="background:'+col(x)+'">'+pic(x,sel.imgIdx||0)+'</div>'+thumbs+'</div>'
-      +'<div class="md"><h3>'+x.n+'</h3><div class="rt"><s>★</s> '+x.r+' • '+(x.sold||0)>=48?'টি বিক্রি</div>'
+       +'<div class="md"><h3>'+x.n+'</h3><div class="rt"><s>★</s> '+x.r+((x.sold||0)>=48?' • '+x.sold+'টি বিক্রি':'')+'</div>'
         +'<div class="pr" style="font-size:26px">'+tk(x.p)+(x.o>x.p?'<span class="old">'+tk(x.o)+'</span>':'')+' '+(d>0?'<span class="off" style="position:static">-'+d+'%</span>':'')+'</div>'
         +'<div class="box"><span>🎁 ভাউচার EASY10 দিয়ে আরো ১০% ছাড় • <a href="#offers" style="color:var(--acc)">সব অফার</a></span></div>'
         +(x.z?'<div>সাইজ<div class="opts">'+o(x.z,"sz")+'</div></div>':'')
