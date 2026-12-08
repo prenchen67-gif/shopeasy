@@ -18,7 +18,8 @@ if(sort==="lo")a.sort(function(x,y){return x.p-y.p});if(sort==="hi")a.sort(funct
 function render(){renderCats();var a=list();$("ptitle").textContent=cat?CATS[cat]:"সব প্রডাক্ট";
 $("grid").innerHTML=a.length?a.map(card).join(""):'<div class="empty">কোনো প্রডাক্ট পাওয়া যায়নি। অন্য নাম বা ক্যাটাগরি চেষ্টা করুন।</div>';
 var fl=P.filter(function(x){return x.flash&&new Date(x.flash).getTime()>Date.now()});
-$("flash").innerHTML=(fl.length?fl:P.slice(0,6)).map(card).join("")}
+$("flash-sec").hidden=!fl.length;
+if(fl.length)$("flash").innerHTML=fl.map(card).join("");}
 function add(){var x=sel.x,key=x.id+"|"+sel.col+"|"+sel.sz;var f=cart.filter(function(c){return c.key===key})[0];
 if(f)f.q+=sel.q;else cart.push({key:key,id:x.id,col:sel.col,sz:sel.sz,q:sel.q});save();upd();toast("কার্টে যোগ হয়েছে")}
 function upd(){$("cc").textContent=cart.reduce(function(s,c){return s+c.q},0);drawC()}
@@ -31,6 +32,7 @@ function cd(){
   var s=Math.max(0,Math.floor((e-d)/1000));
   var f=function(n){return String(n).padStart(2,"0")};
   $("h").textContent=f(Math.floor(s/3600));$("m").textContent=f(Math.floor(s%3600/60));$("s").textContent=f(s%60);
+  
 }
 
 document.addEventListener("click",function(e){var t=e.target,g;
