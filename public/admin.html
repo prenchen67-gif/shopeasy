@@ -100,7 +100,6 @@ label{font-size:13px;color:#6b7686;display:block;margin-bottom:3px}
 </section>
 </div></div>
 
-<!-- Full Edit Product Modal -->
 <div class="ov" id="editOv">
   <div class="modal">
     <div class="row" style="margin-bottom:10px">
@@ -342,13 +341,24 @@ async function loadVouchers(){
   try{
     var a=await api("/api/admin/vouchers");
     $("vl").innerHTML=a.map(function(v){
-      return '<div class="card row"><div><b>'+esc(v.code)+'</b> <span class="badge">'+(v.active?"চালু":"বন্ধ")+'</span><div class="mut">'+(v.type==="percent"?v.value+"%":v.type==="flat"?tk(v.value):"ফ্রি ডেলিভারি")+' • min '+tk(v.minOrder)+(v.maxDiscount?' • max '+tk(v.maxDiscount):'')+' • ব্যবহার '+(v.used||0)+(v.usageLimit?'/'+v.usageLimit:'')+(v.endsAt?' • শেষ '+new Date(v.endsAt).toLocaleDateString("bn-BD"):'')+'</div></div><button class="g" data-vt="'+v._id+'" data-a="'+(v.active?1:0)+'">'+(v.active?"বন্ধ করুন":"চালু করুন")+'</button></div>';
+      return '<div class="card row"><div><b>'+esc(v.code)+'</b> <span class="badge '+(v.active?"ok":"")+'">'+(v.active?"চালু":"বন্ধ")+'</span><div class="mut">'+(v.type==="percent"?v.value+"%":v.type==="flat"?tk(v.value):"ফ্রি ডেলিভারি")+' • min '+tk(v.minOrder)+(v.maxDiscount?' • max '+tk(v.maxDiscount):'')+' • ব্যবহার '+(v.used||0)+(v.usageLimit?'/'+v.usageLimit:'')+(v.endsAt?' • শেষ '+new Date(v.endsAt).toLocaleDateString("bn-BD"):'')+'</div></div><div class="acts"><button class="g sm" data-vt="'+v._id+'" data-a="'+(v.active?1:0)+'">'+(v.active?"বন্ধ করুন":"চালু করুন")+'</button><button class="r sm" data-vd="'+v._id+'">মুছুন</button></div></div>';
     }).join("")||'<div class="card mut">কোনো ভাউচার নেই।</div>';
   }catch(e){}
 }
 $("vl").onclick=async function(e){
-  var id=e.target.dataset.vt;if(!id)return;
-  try{await api("/api/admin/vouchers/"+id,"PUT",{active:e.target.dataset.a!=="1"});loadVouchers()}catch(x){alert(x.message)}
+  var b=e.target.closest("button");if(!b)return;
+  var id;
+  try{
+    if(id=b.dataset.vt){
+      await api("/api/admin/vouchers/"+id,"PUT",{active:b.dataset.a!=="1"});
+      loadVouchers();
+    }else if(id=b.dataset.vd){
+      if(confirm("এই ভাউচারটি স্থায়ীভাবে মুছে ফেলবেন?")){
+        await api("/api/admin/vouchers/"+id,"DELETE");
+        loadVouchers();
+      }
+    }
+  }catch(x){alert(x.message)}
 };
 $("va").onclick=async function(){
   var b={code:$("vc").value.trim().toUpperCase(),type:$("vt").value,value:+$("vv").value||0,maxDiscount:+$("vm").value||0,minOrder:+$("vn").value||0};
