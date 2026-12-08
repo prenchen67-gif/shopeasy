@@ -4,29 +4,30 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
+const path = require("path");
 
 const app = express();
 app.use(cors());
 app.use(express.json());
-app.use(express.static(require("path").join(__dirname, "public")));
+app.use(express.static(path.join(__dirname, "public")));
 
 const DELIVERY = 150;
 
 /* ---------- Models ---------- */
 const productSchema = new mongoose.Schema({
   name: { type: String, required: true },
-  category: { type: String, required: true },   // "ইলেকট্রনিক্স", "ফ্যাশন"...
-  emoji: String,                                 // chhobi na thakle
+  category: { type: String, required: true },
+  emoji: String,
   images: [String],
-  price: { type: Number, required: true },       // bortoman dam
-  oldPrice: { type: Number, required: true },    // discount-er age-er dam
+  price: { type: Number, required: true },
+  oldPrice: { type: Number, required: true },
   colors: [String],
   sizes: [String],
   stock: { type: Number, default: 0 },
   sold: { type: Number, default: 0 },
   rating: { type: Number, default: 4.5 },
   description: String,
-  flashSaleEnds: Date,                           // set thakle flash sale-e dekhabe
+  flashSaleEnds: Date,
   active: { type: Boolean, default: true },
 }, { timestamps: true });
 const Product = mongoose.model("Product", productSchema, "se_products");
@@ -35,12 +36,12 @@ const voucherSchema = new mongoose.Schema({
   code: { type: String, required: true, unique: true, uppercase: true },
   title: String,
   type: { type: String, enum: ["percent", "flat", "freedel"], required: true },
-  value: Number,                                 // percent hole %, flat hole taka
+  value: Number,
   maxDiscount: Number,
   minOrder: { type: Number, default: 0 },
   startsAt: Date,
   endsAt: Date,
-  usageLimit: { type: Number, default: 0 },      // 0 = unlimited
+  usageLimit: { type: Number, default: 0 },
   used: { type: Number, default: 0 },
   active: { type: Boolean, default: true },
 }, { timestamps: true });
@@ -48,12 +49,26 @@ const Voucher = mongoose.model("Voucher", voucherSchema, "se_vouchers");
 
 const orderSchema = new mongoose.Schema({
   orderNo: { type: String, unique: true },
-  items: [{ product: { type: mongoose.Schema.Types.ObjectId, ref: "Product" },
-            name: String, price: Number, qty: Number, color: String, size: String }],
+  items: [{
+    product: { type: mongoose.Schema.Types.ObjectId, ref: "Product" },
+    name: String, price: Number, qty: Number, color: String, size: String
+  }],
   customer: { name: String, phone: String, district: String, address: String, note: String },
-  subtotal: Number, discount: Number, delivery: Number, total: Number,
+  subtotal: Number,
+  discount: Number,
+  delivery: Number,
+  total: Number,
   voucher: String,
-  payment: { type: String, default: "COD" },
+
+  payment: { type: String, default: "DELIVERY_ADVANCE_COD" },
+  paymentMode: { type: String, enum: ["delivery_advance", "full_advance", "free_delivery_cod"], default: "delivery_advance" },
+  paymentMethod: { type: String, default: "bkash" }, // bkash, nagad, bank, cod
+  senderPhone: { type: String, default: "" },
+  trxId: { type: String, default: "" },
+  advanceAmount: { type: Number, default: 0 },
+  dueAmount: { type: Number, default: 0 },
+  paymentVerified: { type: Boolean, default: false },
+
   status: { type: String, enum: ["pending", "confirmed", "shipped", "delivered", "cancelled"], default: "pending" },
 }, { timestamps: true });
 const Order = mongoose.model("Order", orderSchema, "se_orders");
@@ -72,7 +87,9 @@ function discountFor(v, subtotal) {
 }
 
 const admin = (req, res, next) =>
-  process.env.ADMIN_TOKEN && req.headers["x-admin-token"] === process.env.ADMIN_TOKEN ? next() : res.status(401).json({ error: "Unauthorized" });
+  process.env.ADMIN_TOKEN && req.headers["x-admin-token"] === process.env.ADMIN_TOKEN
+    ? next()
+    : res.status(401).json({ error: "Unauthorized" });
 
 const wrap = (fn) => (req, res) => fn(req, res).catch((e) => res.status(500).json({ error: e.message }));
 
@@ -97,7 +114,6 @@ app.get("/api/vouchers", wrap(async (req, res) => {
     .select("code title type value minOrder maxDiscount endsAt"));
 }));
 
-// cart theke total hisab (server-e, jate client dam bodlate na pare)
 async function priceCart(items, code) {
   const ids = items.map((i) => i.product);
   const prods = await Product.find({ _id: { $in: ids }, active: true });
@@ -129,21 +145,67 @@ app.post("/api/cart/price", wrap(async (req, res) => {
 }));
 
 app.post("/api/orders", wrap(async (req, res) => {
-  const { items, customer, voucher } = req.body;
+  const { items, customer, voucher, paymentMode, paymentMethod, senderPhone, trxId } = req.body;
   if (!customer?.name || !/^01\d{9}$/.test(customer.phone || "") || !customer.district || (customer.address || "").length < 8)
     return res.status(400).json({ error: "নাম, ১১ ডিজিটের মোবাইল নম্বর, জেলা ও পূর্ণ ঠিকানা দিন।" });
+
   let r;
   try { r = await priceCart(items || [], voucher); } catch (e) { return res.status(400).json({ error: e.message }); }
   if (!r.lines.length) return res.status(400).json({ error: "কার্ট খালি।" });
+
+  const mode = paymentMode === "full_advance" ? "full_advance" : "delivery_advance";
+  let advanceAmount = mode === "full_advance" ? r.total : r.delivery;
+  let dueAmount = Math.max(0, r.total - advanceAmount);
+  let finalMode = mode;
+  let finalMethod = (paymentMethod || "bkash").toLowerCase();
+
+  if (advanceAmount === 0) {
+    finalMode = "free_delivery_cod";
+    finalMethod = "cod";
+  } else {
+    if (!["bkash", "nagad", "bank"].includes(finalMethod)) {
+      return res.status(400).json({ error: "পেমেন্ট মাধ্যম (বিকাশ / নগদ / ব্যাংক) নির্বাচন করুন।" });
+    }
+    const cleanSender = String(senderPhone || "").trim();
+    const cleanTrx = String(trxId || "").trim();
+    if (cleanSender.length < 6 || cleanTrx.length < 4) {
+      return res.status(400).json({ error: `অর্ডার কনফার্ম করতে ৳${advanceAmount} পেমেন্ট করে সঠিক প্রেরকের নম্বর/অ্যাকাউন্ট তথ্য ও TrxID/রেফারেন্স দিন।` });
+    }
+  }
+
   const orderNo = "SE" + Date.now().toString().slice(-8);
+  const paymentSummary = advanceAmount === 0
+    ? "COD (Free Delivery)"
+    : `${finalMode === "full_advance" ? "Full Advance" : "Delivery Advance + COD"} (${finalMethod.toUpperCase()} | Adv: ৳${advanceAmount}, Due: ৳${dueAmount})`;
+
   const order = await Order.create({
-    orderNo, items: r.lines, customer, subtotal: r.subtotal, discount: r.discount,
-    delivery: r.delivery, total: r.total, voucher: r.voucher,
+    orderNo,
+    items: r.lines,
+    customer,
+    subtotal: r.subtotal,
+    discount: r.discount,
+    delivery: r.delivery,
+    total: r.total,
+    voucher: r.voucher,
+    payment: paymentSummary,
+    paymentMode: finalMode,
+    paymentMethod: finalMethod,
+    senderPhone: advanceAmount > 0 ? String(senderPhone || "").trim() : "",
+    trxId: advanceAmount > 0 ? String(trxId || "").trim() : "",
+    advanceAmount,
+    dueAmount,
+    paymentVerified: false,
   });
-  // stock komano, sold barano, voucher use gona
+
   await Promise.all(r.lines.map((l) => Product.updateOne({ _id: l.product }, { $inc: { stock: -l.qty, sold: l.qty } })));
   if (r.voucher) await Voucher.updateOne({ code: r.voucher }, { $inc: { used: 1 } });
-  res.status(201).json({ orderNo: order.orderNo, total: order.total });
+
+  res.status(201).json({
+    orderNo: order.orderNo,
+    total: order.total,
+    advanceAmount: order.advanceAmount,
+    dueAmount: order.dueAmount,
+  });
 }));
 
 /* ---------- Admin API (header: x-admin-token) ---------- */
@@ -151,7 +213,7 @@ app.post("/api/admin/products", admin, wrap(async (req, res) => res.status(201).
 app.put("/api/admin/products/:id", admin, wrap(async (req, res) =>
   res.json(await Product.findByIdAndUpdate(req.params.id, req.body, { new: true }))));
 app.delete("/api/admin/products/:id", admin, wrap(async (req, res) =>
-  res.json(await Product.findByIdAndUpdate(req.params.id, { active: false }, { new: true })))); // soft delete
+  res.json(await Product.findByIdAndUpdate(req.params.id, { active: false }, { new: true }))));
 
 app.get("/api/admin/vouchers", admin, wrap(async (req, res) => res.json(await Voucher.find().sort({ createdAt: -1 }))));
 app.post("/api/admin/vouchers", admin, wrap(async (req, res) => res.status(201).json(await Voucher.create(req.body))));
@@ -162,10 +224,19 @@ app.get("/api/admin/orders", admin, wrap(async (req, res) => {
   const f = req.query.status ? { status: req.query.status } : {};
   res.json(await Order.find(f).sort({ createdAt: -1 }).limit(200));
 }));
-app.patch("/api/admin/orders/:id", admin, wrap(async (req, res) =>
-  res.json(await Order.findByIdAndUpdate(req.params.id, { status: req.body.status }, { new: true }))));
+
+app.patch("/api/admin/orders/:id", admin, wrap(async (req, res) => {
+  const upd = {};
+  if (req.body.status) upd.status = req.body.status;
+  if (typeof req.body.paymentVerified === "boolean") upd.paymentVerified = req.body.paymentVerified;
+  res.json(await Order.findByIdAndUpdate(req.params.id, upd, { new: true }));
+}));
 
 app.get("/api/admin/check", admin, (req, res) => res.json({ ok: true }));
+
+app.get("/adr", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "admin.html"));
+});
 
 /* ---------- Start ---------- */
 async function seed() {
