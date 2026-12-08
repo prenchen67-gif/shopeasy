@@ -43,7 +43,7 @@ const voucherSchema = new mongoose.Schema({
   endsAt: Date,
   usageLimit: { type: Number, default: 0 },
   used: { type: Number, default: 0 },
-  active: { type: Boolean, default: true },
+  active: { type: Boolean, default: false },
 }, { timestamps: true });
 const Voucher = mongoose.model("Voucher", voucherSchema, "se_vouchers");
 
@@ -62,7 +62,7 @@ const orderSchema = new mongoose.Schema({
 
   payment: { type: String, default: "DELIVERY_ADVANCE_COD" },
   paymentMode: { type: String, enum: ["delivery_advance", "full_advance", "free_delivery_cod"], default: "delivery_advance" },
-  paymentMethod: { type: String, default: "bkash" }, // bkash, nagad, bank, cod
+  paymentMethod: { type: String, default: "bkash" },
   senderPhone: { type: String, default: "" },
   trxId: { type: String, default: "" },
   advanceAmount: { type: Number, default: 0 },
@@ -219,6 +219,8 @@ app.get("/api/admin/vouchers", admin, wrap(async (req, res) => res.json(await Vo
 app.post("/api/admin/vouchers", admin, wrap(async (req, res) => res.status(201).json(await Voucher.create(req.body))));
 app.put("/api/admin/vouchers/:id", admin, wrap(async (req, res) =>
   res.json(await Voucher.findByIdAndUpdate(req.params.id, req.body, { new: true }))));
+app.delete("/api/admin/vouchers/:id", admin, wrap(async (req, res) =>
+  res.json(await Voucher.findByIdAndDelete(req.params.id))));
 
 app.get("/api/admin/orders", admin, wrap(async (req, res) => {
   const f = req.query.status ? { status: req.query.status } : {};
@@ -242,9 +244,9 @@ app.get("/adr", (req, res) => {
 async function seed() {
   if ((await Voucher.countDocuments()) === 0) {
     await Voucher.insertMany([
-      { code: "EASY10", title: "১০% ছাড়", type: "percent", value: 10, maxDiscount: 200 },
-      { code: "WELCOME100", title: "৳১০০ ছাড়", type: "flat", value: 100, minOrder: 1000 },
-      { code: "FREEDEL", title: "ফ্রি ডেলিভারি", type: "freedel", minOrder: 1500 },
+      { code: "EASY10", title: "১০% ছাড়", type: "percent", value: 10, maxDiscount: 200, active: false },
+      { code: "WELCOME100", title: "৳১০০ ছাড়", type: "flat", value: 100, minOrder: 1000, active: false },
+      { code: "FREEDEL", title: "ফ্রি ডেলিভারি", type: "freedel", minOrder: 1500, active: false },
     ]);
   }
 }
