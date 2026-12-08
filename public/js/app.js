@@ -251,3 +251,22 @@ render();upd();cd();setInterval(cd,1000);route();
 try{VCL=await api("/api/vouchers")}catch(e){}}
 
 loadAll();
+
+(function(){
+  var wrap=document.getElementById("banner-wrap");
+  if(!wrap)return;
+  var slides=wrap.querySelectorAll(".banner");
+  var dots=wrap.querySelectorAll("#b-dots button");
+  var idx=0;
+  function show(i){
+    idx=(i+slides.length)%slides.length;
+    for(var k=0;k<slides.length;k++){
+      slides[k].classList.toggle("on",k===idx);
+      if(dots[k])dots[k].classList.toggle("on",k===idx);
+    }
+  }
+  for(var d=0;d<dots.length;d++){
+    (function(i){dots[i].addEventListener("click",function(){show(i)});})(d);
+  }
+})();
+
