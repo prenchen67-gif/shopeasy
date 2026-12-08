@@ -110,10 +110,11 @@ footer .wrap{display:grid;grid-template-columns:2fr 1fr 1fr;gap:20px}footer h4{m
 @media(max-width:600px){
   .pmode-grid{grid-template-columns:1fr}
             }
-.banner-wrap{position:relative}
-.banner-wrap .banner{display:none}
-.banner-wrap .banner.on{display:flex}
+.banner-wrap{position:relative;overflow:hidden}
+.banner-wrap .banner{display:none;opacity:0;transform:translateX(12px);transition:opacity .35s ease,transform .35s ease}
+.banner-wrap .banner.on{display:flex;opacity:1;transform:translateX(0)}
 .b-dots{display:flex;gap:6px;justify-content:center;margin-top:10px}
-.b-dots button{width:8px;height:8px;border-radius:999px;border:0;background:#475569;padding:0;cursor:pointer}
+.b-dots button{width:8px;height:8px;border-radius:999px;border:0;background:#475569;padding:0;cursor:pointer;transition:width .25s ease,background .25s ease}
 .b-dots button.on{width:20px;background:#f97316}
+
 
