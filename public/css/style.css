@@ -110,4 +110,10 @@ footer .wrap{display:grid;grid-template-columns:2fr 1fr 1fr;gap:20px}footer h4{m
 @media(max-width:600px){
   .pmode-grid{grid-template-columns:1fr}
             }
-    
+.banner-wrap{position:relative}
+.banner-wrap .banner{display:none}
+.banner-wrap .banner.on{display:flex}
+.b-dots{display:flex;gap:6px;justify-content:center;margin-top:10px}
+.b-dots button{width:8px;height:8px;border-radius:999px;border:0;background:#475569;padding:0;cursor:pointer}
+.b-dots button.on{width:20px;background:#f97316}
+
